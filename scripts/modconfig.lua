@@ -4,7 +4,7 @@
 -- Chifilly's Mod Config Menu fork was 33.
 -- The "pure" version selected a starting point of 100 and incremented
 -- We'll start with 200 and increment. We'll display it as 2.00.
-local VERSION = 205
+local VERSION = 206
 
 -- Prevent older/same versions of this script from loading
 if MCM and MCM.Version and MCM.Version >= VERSION then
@@ -226,6 +226,9 @@ function MCM.KeyboardTriggered(key, controllerIndex)
 	if controllerIndex < 0 then
 		controllerIndex = -2
 	end
+	if Input.IsButtonTriggered(key, controllerIndex) then
+		print(key,controllerIndex,Input.IsButtonTriggered(key % 32, controllerIndex))
+	end
 	return Input.IsButtonTriggered(key, controllerIndex) and not Input.IsButtonTriggered(key % 32, controllerIndex)
 end
 function MCM.KeyboardPressed(key, controllerIndex)
@@ -239,19 +242,13 @@ end
 function MCM.MultipleActionTriggered(actions, controllerIndex, func)
 	local func = func or Input.IsActionTriggered
 	for i,action in pairs(actions) do
-		for index=0, 10 do
-			if controllerIndex ~= nil then
-				index = controllerIndex
-			end
-			local checkindex = index-1
-			if checkindex < 0 then
-				checkindex = -2
-			end
-			if func(action, checkindex) then
+		if not controllerIndex then
+			if MCM.AnyoneTriggeredAction(action, func) then
 				return action
 			end
-			if controllerIndex ~= nil then
-				break
+		else
+			if func(action, controllerIndex) then
+				return action
 			end
 		end
 	end
@@ -271,6 +268,36 @@ function MCM.MultipleKeyboardTriggered(keys, controllerIndex)
 end
 function MCM.MultipleKeyboardPressed(keys, controllerIndex)
 	return MCM.MultipleActionTriggered(keys, controllerIndex, MCM.KeyboardPressed)
+end
+
+--Anyone triggered functions
+function MCM.AnyoneTriggeredAction(action, func)
+	local func = func or Input.IsActionTriggered
+	for index=0, 11 do
+		local checkindex = index-1
+		if checkindex < 0 then
+			checkindex = -2
+		end
+		if func(action, checkindex) then
+			return true
+		end
+	end
+	return nil
+end
+function MCM.AnyonePressedAction(action)
+	return MCM.AnyoneTriggeredAction(action, Input.IsActionPressed)
+end
+function MCM.AnyoneTriggeredButton(button)
+	return MCM.AnyoneTriggeredAction(button, Input.IsButtonTriggered)
+end
+function MCM.AnyonePressedButton(button)
+	return MCM.AnyoneTriggeredAction(button, Input.IsButtonPressed)
+end
+function MCM.AnyoneTriggeredKeyboard(key)
+	return MCM.AnyoneTriggeredAction(key, MCM.KeyboardTriggered)
+end
+function MCM.AnyonePressedKeyboard(key)
+	return MCM.AnyoneTriggeredAction(key, MCM.KeyboardPressed)
 end
 
 --force inputs
@@ -1654,7 +1681,17 @@ MCM.AddBooleanSetting(
 -----------
 MCM.AddSpace("Mod Config Menu")
 
-local creditspopup = MCM.AddPopup("Mod Config Menu", "View Credits", "Piber: Main & original developer$newlineChifilly: MCM: Continued fork$newlinekittenchilly: Rep hud function$newlinelaceous: Font alpha and dpad fixes$newlineBuurazu: Additional ab+ compat$newlinesawalk: Rep font quality$newlineBa-koD: currentfocus getter func$newlineG0odie: Steam Workshop thumbnail$newlineJSG: Rep+ keyboard input bug workaround")
+MCM.CreditsText = 								   "Piber: Main & original developer"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "Chifilly: MCM Continued fork"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "kittenchilly: Hud function updates for Repentance"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "laceous: Font alpha and dpad fixes"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "Buurazu: Additional ab+ compat"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "sawalk: Make use of Repentance font quality feature"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "Ba-koD: Exposed MCM's currentfocus to api"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "G0odie: Steam Workshop thumbnail"
+MCM.CreditsText = MCM.CreditsText .. "$newline" .. "JSG: Workaround for old Repentance+ input bug"
+
+local creditspopup = MCM.AddPopup("Mod Config Menu", "View Credits", MCM.CreditsText)
 
 creditspopup.PopupGfx = MCM.PopupGfx.WIDE_MEDIUM
 
@@ -2046,17 +2083,11 @@ function MCM.PostRender()
 	--handle toggling the menu
 	if MCM.ControlsEnabled and not isPaused then
 	
-		for i=0, 10 do
-
-			if (openMenuKeyboard > -1 and MCM.KeyboardTriggered(openMenuKeyboard, i-1))
-			or (openMenuController > -1 and Input.IsButtonTriggered(openMenuController, i-1)) then
-				pressingNonRebindableKey = true
-				pressedToggleMenu = true
-				if not configMenuInPopup then
-					MCM.ToggleConfigMenu()
-				end
-			end
-
+		if (openMenuKeyboard > -1 and MCM.AnyoneTriggeredKeyboard(openMenuKeyboard))
+		or (openMenuController > -1 and MCM.AnyoneTriggeredButton(openMenuController)) then
+			pressingNonRebindableKey = true
+			pressedToggleMenu = true
+			MCM.ToggleConfigMenu()
 		end
 		
 	end
@@ -2270,22 +2301,20 @@ function MCM.PostRender()
 									end
 									receivedInput = true
 								else
-									for i=0, 10 do
-										if optionType == MCM.OptionType.KEYBIND_KEYBOARD then
-											for j=32, 400 do
-												if MCM.KeyboardTriggered(j, i-1) then
-													numberToChange = j
-													receivedInput = true
-													break
-												end
+									if optionType == MCM.OptionType.KEYBIND_KEYBOARD then
+										for j=32, 400 do
+											if MCM.AnyoneTriggeredKeyboard(j) then
+												numberToChange = j
+												receivedInput = true
+												break
 											end
-										else
-											for j=0, 31 do
-												if Input.IsButtonTriggered(j, i-1) then
-													numberToChange = j
-													receivedInput = true
-													break
-												end
+										end
+									else
+										for j=0, 31 do
+											if MCM.AnyoneTriggeredButton(j) then
+												numberToChange = j
+												receivedInput = true
+												break
 											end
 										end
 									end
@@ -3384,7 +3413,7 @@ function MCM.PostRender()
 					MCM.DrawFont(Font10, textToDraw, lastPopupPos.X - posOffset, lastPopupPos.Y - 6, mainFontColor, 0, true)
 					
 					--pos mod
-					lastPopupPos = lastPopupPos + Vector(0,10)
+					lastPopupPos = lastPopupPos + Vector(0,12)
 					
 				end
 			
