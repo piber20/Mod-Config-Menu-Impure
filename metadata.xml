@@ -24,6 +24,7 @@ This mod does not do much on its own, to get into the real action you should dow
 - sawalk (font quality)
 - Ba-koD (currentfocus getter)
 - [url=https://steamcommunity.com/profiles/76561198868976950]G0odie[/url] (thumbnail)
+- JSG (old rep+ input bug workaround)
 
 This was proudly made by a human, no AI slop involved, nor will AI-generated contributions be accepted.
 
@@ -35,7 +36,7 @@ This was proudly made by a human, no AI slop involved, nor will AI-generated con
 
 
 [h1]My menu doesn't work![/h1]
-- Make sure you have the latest version of mod config menu. (currently 2.4) You can see what version you currently have in the menu, if you're able to open it, or in the debug console.
+- Make sure you have the latest version of mod config menu. (currently 2.6) You can see what version you currently have in the menu, if you're able to open it, or in the debug console.
 - Make sure you don't have other versions of the menu enabled, like &quot;pure&quot;
 - Make sure your mods are enabled in the ingame mods menu
 - Make sure you're attempting to open it in a run, it can't open on the main menu
@@ -71,7 +72,7 @@ I have a discord server! discord.gg/DbYcutKuHV
 
 comments have been disabled due to unhelpful or irrelevant bug reports
 report them to the github branch if you must, and make sure it is actually a bug caused by this mod</description>
-    <version>2.26</version>
+    <version>2.27</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
 </metadata>
